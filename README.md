@@ -8,15 +8,13 @@
 
 [![CI](https://github.com/kariemSeiam/geolink-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/kariemSeiam/geolink-mcp/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/kariemSeiam/geolink-mcp/actions/workflows/codeql.yml/badge.svg)](https://github.com/kariemSeiam/geolink-mcp/actions/workflows/codeql.yml)
-[![npm version](https://img.shields.io/npm/v/geolink-mcp?color=cb3837&label=npm)](https://www.npmjs.com/package/geolink-mcp)
-[![MCP Registry](https://img.shields.io/badge/MCP-Registry-6E56CF)](https://github.com/kariemSeiam/geolink-mcp/blob/main/server.json)
-[![Smithery](https://img.shields.io/badge/Smithery-listed-0ea5e9)](https://smithery.ai)
+[![Remote MCP](https://img.shields.io/badge/remote-geolink.kariem.dev%2Fmcp-6E56CF)](#-60-second-quickstart)
 [![License: MIT](https://img.shields.io/github/license/kariemSeiam/geolink-mcp?color=blue)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%E2%89%A518-brightgreen)](package.json)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](tsconfig.json)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-ff69b4)](CONTRIBUTING.md)
 
-**[Quickstart](#-quickstart) · [Tools](#-tools) · [Why](#-why-this-server-exists) · [Architecture](#-how-it-thinks) · [Prompts](#-prompts) · [Self-host](#-self-hosting) · [FAQ](#-faq)**
+**[Quickstart](#-60-second-quickstart) · [Tools](#-tools) · [Why](#-why-this-server-exists) · [Architecture](#-how-it-thinks) · [Prompts](#-prompts) · [Self-host](#-self-hosting) · [FAQ](#-faq)**
 
 </div>
 
@@ -24,51 +22,56 @@
 
 ## ⚡ 60-second quickstart
 
-You need Node.js ≥ 18 and a [free GeoLink API key](https://geolink-eg.com/register) — no credit card, sign up takes under a minute.
+You need a [free GeoLink API key](https://geolink-eg.com/register) — no credit card, sign-up takes under a minute. Then pick one of two ways in.
 
-**1. Get a key** → [geolink-eg.com/register](https://geolink-eg.com/register)
+### Hosted — paste a URL, nothing to install
 
-**2. Add the server to your client:**
+A live instance runs at **`https://geolink.kariem.dev/mcp`**. Your client discovers its OAuth metadata, opens a consent page, and you paste your own GeoLink key there — it is exchanged for a token bound to that key, so no shared credential ever exists.
 
 <table>
 <tr><td><b>Claude Code</b></td><td>
 
 ```bash
-claude mcp add geolink -e GEOLINK_API_KEY=your_api_key_here -- npx -y geolink-mcp
+claude mcp add --transport http geolink https://geolink.kariem.dev/mcp
 ```
 
 </td></tr>
-<tr><td><b>Claude Desktop</b></td><td>
+<tr><td><b>Claude Desktop / claude.ai</b></td><td>
 
-`claude_desktop_config.json`:
+Settings → Connectors → **Add custom connector** → paste `https://geolink.kariem.dev/mcp`.
+
+</td></tr>
+<tr><td><b>Cursor / any Streamable-HTTP client</b></td><td>
 
 ```json
-{
-  "mcpServers": {
-    "geolink": {
-      "command": "npx",
-      "args": ["-y", "geolink-mcp"],
-      "env": { "GEOLINK_API_KEY": "your_api_key_here" }
-    }
-  }
-}
+{ "mcpServers": { "geolink": { "url": "https://geolink.kariem.dev/mcp" } } }
 ```
-
-</td></tr>
-<tr><td><b>Cursor / Windsurf / any stdio client</b></td><td>
-
-Same shape: command `npx`, args `["-y", "geolink-mcp"]`, env `GEOLINK_API_KEY`.
 
 </td></tr>
 </table>
 
-**3. Ask your agent something that needs a map:**
+### Local — stdio, from source
+
+Needs Node.js ≥ 18. Your key stays in your own environment.
+
+```bash
+git clone https://github.com/kariemSeiam/geolink-mcp && cd geolink-mcp
+npm ci && npm run build
+claude mcp add geolink -e GEOLINK_API_KEY=your_api_key_here -- node "$PWD/dist/index.js"
+```
+
+Any other stdio client takes the same shape: command `node`, args `["/absolute/path/to/geolink-mcp/dist/index.js"]`, env `GEOLINK_API_KEY`.
+
+> [!NOTE]
+> `geolink-mcp` is not on the npm registry yet, so `npx -y geolink-mcp` will not resolve. Use one of the two paths above.
+
+### Then ask something that needs a map
 
 > *"What's the fastest way from Tahrir Square to Cairo Airport right now?"*
 > *"Find every pharmacy within 3km of this address and rank them by real drive time."*
 > *"Sweep this whole city for coffee shops — dry-run it first so I know the cost."*
 
-That's it. No dashboards, no OAuth dance, no map SDK to wire up.
+No map SDK to wire up, no dashboard to learn.
 
 ---
 
@@ -207,7 +210,7 @@ flowchart TB
 
 ## 💬 Prompts
 
-Three ready-made prompt templates drive multi-step workflows without you having to script the tool sequencing yourself:
+Five ready-made prompt templates drive multi-step workflows without you having to script the tool sequencing yourself:
 
 | Prompt | Arguments | Drives |
 |---|---|---|
@@ -221,11 +224,15 @@ Three ready-made prompt templates drive multi-step workflows without you having 
 
 | URI | Contents |
 |---|---|
+| `geolink://method` | The seven gates from a map question to a defensible answer, in the order they have to run |
 | `geolink://playbook` | Which tool answers which question, and the distinction that causes most wrong answers: depth reads one center deeper, a sweep reads new ground |
 | `geolink://playbook/coverage` | The three ways area coverage silently fails — saturated cells, edges outside the geocoded viewport, spacing wider than each search's reach — and the test for each |
+| `geolink://playbook/tripwires` | The ten ways a map answer comes back confidently wrong, each with its check |
 | `geolink://playbook/recipes` | Compositions across several tools: reachable-area approximation, territory assignment, underserved-ground analysis, on-the-way search, address-confidence checks |
-| `geolink://scale` | Measured call counts, latency and response variance, with the planning rules that follow from them |
-| `geolink://capabilities` | Endpoints, defaults, cost formulas, the two guard rails that can refuse a request, and every error kind |
+| `geolink://playbook/cost` | Cost formulas, measured latency, and the planning rules that follow |
+| `geolink://scale` | Measured call counts, latency and response variance against the live upstream |
+| `geolink://capabilities` | Endpoints, active defaults, cost formulas, the two guard rails that can refuse a request, and every error kind |
+| `geolink://egypt/governorates` | The 27 governorates of Egypt in English and Arabic, ready to use as a sweep `area` center |
 
 The playbook travels over the protocol rather than as a file, so it reaches any
 client — an IDE agent, a chat model, a harness with no filesystem — without
@@ -371,7 +378,7 @@ You can — but you'd be re-implementing grid sweeps, road-time ranking, geometr
 <details>
 <summary><b>Can I run this without exposing my API key to the client machine?</b></summary>
 <br>
-Yes — run it in <code>TRANSPORT=http</code> mode on a server you control (see <a href="#-self-hosting">Self-hosting</a>), put it behind a reverse proxy that handles auth, and point your MCP client at the HTTP endpoint instead of spawning a local stdio process.
+Yes, two ways. Use the hosted endpoint — your key is entered once on its consent page and never leaves the server; the client only ever holds an opaque token. Or run your own in <code>TRANSPORT=http</code> mode (see <a href="#-self-hosting">Self-hosting</a>) behind a reverse proxy, and point your client at that URL instead of spawning a local stdio process.
 </details>
 
 <details>

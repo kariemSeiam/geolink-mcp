@@ -7,13 +7,13 @@
     "url": "https://github.com/kariemSeiam/geolink-mcp",
     "source": "github"
   },
-  "version": "1.6.1",
+  "version": "2.0.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "geolink-mcp",
-      "version": "1.6.1",
+      "version": "2.0.0",
       "transport": {
         "type": "stdio"
       },
@@ -48,7 +48,7 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.geolink-eg.com/mcp"
+      "url": "https://geolink.kariem.dev/mcp"
     }
   ]
 }
